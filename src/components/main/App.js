@@ -1,23 +1,131 @@
-import './App.css';
+import fondo from '../imagenes/fondo.jpg'; 
 import MiLista from '../lista/MiLista';
-import Footer from '../footer/Footer';
-import Header from '../header/Header';
+import Header from '../header/Header.js';
+import Footer from '../footer/Footer.js';
+import React, { useState, useEffect } from 'react';
+import Form from './Form.js';
+import Login from '../login/Login.js';
+import './App.css';
 
 function App() {
-  return (
-    <div className="App">
-      <Header/>
-        <h1>Hola mundo</h1>
-        <h2>Este es mi primer componente react</h2>
-          <div className='Parrafo'>
-            <p>Bienvenido a mi aplicacion, esto fue creado con JavaScript en react</p>
-            <MiLista titulo= "Personas" nombre1="Alberto" nombre2="Felix" nombre3="José" nombre4="Lucas"></MiLista>
-            <MiLista titulo= "Personas" nombre1="Moisess" nombre2="Sergio" nombre3="Felipe" nombre4="Xurde"></MiLista>
-            <MiLista titulo= "Personas" nombre1="Adrián" nombre2="Ainara" nombre3="Jorge" nombre4="Arturo"></MiLista>
-          </div>
-        <Footer/>
-    </div>
-  );
+
+    const INCIDENCIA_API_URL = 'http://localhost:3004/incidencias';
+    const USUARIO_API_URL = 'http://localhost:3004/users';
+    const LOGIN_URL = 'http://localhost:3004/login';
+
+    const [usuarios, setUsuarios] = useState([]);
+    const [incidencias, setIncidencias] = useState([]);
+    const [usuarioLogin, setUsuarioLogin] = useState(null);
+
+    const inicioSesion = async (email, password) => {
+    try {
+        const respuesta = await fetch(`${USUARIO_API_URL}?email=${email}&password=${password}`);
+        const data = await respuesta.json();
+
+        if (data.length > 0) {
+            const user = data[0];
+            setUsuarioLogin(user);
+            localStorage.setItem("usuarioLogin", JSON.stringify(user));
+        } else {
+            alert("Credenciales incorrectas. Revisa tu db.json");
+        }
+    } catch (e) {
+        console.error("Error:", e);
+    }
+};
+
+    useEffect(() => {
+        let usuarioGuardado = JSON.parse(localStorage.getItem("usuarioLogin"));
+        if (usuarioGuardado) {
+            setUsuarioLogin(usuarioGuardado);
+        }
+
+        const obtenerIncidencias = async () => {
+            try {
+                let response = await fetch(INCIDENCIA_API_URL);
+                if (!response.ok) throw new Error("HTTP Error");
+                const data = await response.json();
+                setIncidencias(data);
+            } catch (e) {
+                console.error("Error al cargar las incidencias:", e);
+            }
+        };
+
+        const obtenerUsuarios = async () => {
+            try {
+                let response = await fetch(USUARIO_API_URL);
+                if (!response.ok) throw new Error("HTTP Error");
+                const data = await response.json();
+                setUsuarios(data);
+            } catch (e) {
+                console.error("Error al cargar los usuarios:", e);
+            }
+        };
+
+        obtenerIncidencias();
+        obtenerUsuarios();
+
+    }, []);
+
+    const agregarincidencia = (
+        titulo_nuevo,
+        usuario_input,
+        descripcion_nuevo,
+        categoria_nuevo,
+        nivel_urgencia_nuevo,
+        ubicacion_nuevo
+    ) => {
+
+        const fecha = new Date();
+        const fecha_formateada = `${fecha.getFullYear()}-${fecha.getMonth() + 1}-${fecha.getDate()}`;
+
+        let usuarioCompleto = usuarios.find(u => 
+            u.email && u.email.toLowerCase() === (usuario_input.email ? usuario_input.email.toLowerCase().trim() : '')
+        );
+
+        const nueva_incidencia = {
+            id: incidencias.length + 1,
+            usuario: usuarioCompleto || usuarioLogin, 
+            titulo: titulo_nuevo,
+            descripcion: descripcion_nuevo,
+            categoria: categoria_nuevo,
+            nivel_urgencia: nivel_urgencia_nuevo,
+            ubicacion: ubicacion_nuevo,
+            fecha_registro: fecha_formateada,
+            estado: "Abierto"
+        };
+
+        setIncidencias([...incidencias, nueva_incidencia]);
+    };
+
+    return (
+        <div className='card' style={{ backgroundImage: `url(${fondo})`, backgroundSize: "cover", backgroundRepeat: "no-repeat"}}>
+            <Header />
+            
+            {usuarioLogin === null ? (
+                <Login inicioSesion={inicioSesion} />
+            ) : (
+                <div className="container-fluid">
+                <div className="row">
+                    <div className="col-7">
+                        <MiLista incidencias={incidencias} />
+                        <button className="btn btn-danger btn-sm mt-2" onClick={() => {
+                            localStorage.removeItem("usuarioLogin");
+                            setUsuarioLogin(null);
+                        }}>Cerrar sesión</button>
+                    </div>
+                    
+                    <div className="col-5"> 
+                        <Form agregarincidencia={agregarincidencia} />
+                    </div>
+                </div>
+            </div>
+        )}
+
+            <Footer />
+        </div>
+    );
 }
 
 export default App;
+
