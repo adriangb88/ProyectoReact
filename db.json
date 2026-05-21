@@ -6,7 +6,7 @@
         "id": 1,
         "nombre": "Ana",
         "email": "ana.lopez@educastur.org",
-        "password": "$2y$10$paOaxwKhEBC4W/cVeG85puc9W/hoMlzquXQ/6hrMD6VdqIc/mEToq",
+        "password": "$2y$10$6urBzqvkXXDQIqai/7po9eLrxylhW7C0jOaUVZaX5TiuCmdOvWug6",
         "rol": {
           "id": 1,
           "nombre_rol": "comun",
@@ -355,7 +355,7 @@
       "id": 1,
       "nombre": "Ana",
       "email": "ana.lopez@educastur.org",
-      "password": "1234",
+      "password": "$2y$10$6urBzqvkXXDQIqai/7po9eLrxylhW7C0jOaUVZaX5TiuCmdOvWug6",
       "rol": {
         "id": 1,
         "nombre_rol": "comun",

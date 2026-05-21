@@ -6,6 +6,9 @@ import React, { useState, useEffect } from 'react';
 import Form from './Form.js';
 import Login from '../login/Login.js';
 import './App.css';
+import { Routes, Route } from "react-router-dom";
+import Menu from '../../Menu.js';
+import Gestion from './Gestion.js';
 
 function App() {
 
@@ -17,22 +20,49 @@ function App() {
     const [incidencias, setIncidencias] = useState([]);
     const [usuarioLogin, setUsuarioLogin] = useState(null);
 
-    const inicioSesion = async (email, password) => {
+ const inicioSesion = async (email, password) => {
     try {
-        const respuesta = await fetch(`${USUARIO_API_URL}?email=${email}&password=${password}`);
-        const data = await respuesta.json();
+        const respuesta = await fetch(LOGIN_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
 
-        if (data.length > 0) {
-            const user = data[0];
+        const data = await respuesta.json();
+        if (respuesta.ok) {
+            const usuarioRes = await fetch(
+                `${USUARIO_API_URL}?email=${email}`
+            );
+
+            const usuarios = await usuarioRes.json();
+
+            const user = usuarios[0];
             setUsuarioLogin(user);
-            localStorage.setItem("usuarioLogin", JSON.stringify(user));
+            localStorage.setItem(
+                "usuarioLogin",
+                JSON.stringify(user)
+            );
+            localStorage.setItem(
+                "token",
+                data.accessToken
+            );
         } else {
-            alert("Credenciales incorrectas. Revisa tu db.json");
+            alert("Credenciales incorrectas");
         }
     } catch (e) {
         console.error("Error:", e);
     }
 };
+
+    const cerrarSesion = () => {
+        localStorage.removeItem("usuarioLogin");
+        setUsuarioLogin(null);
+    };
 
     useEffect(() => {
         let usuarioGuardado = JSON.parse(localStorage.getItem("usuarioLogin"));
@@ -108,17 +138,22 @@ function App() {
                 <div className="container-fluid">
                 <div className="row">
                     <div className="col-7">
-                        <MiLista incidencias={incidencias} />
                         <button className="btn btn-danger btn-sm mt-2" onClick={() => {
                             localStorage.removeItem("usuarioLogin");
                             setUsuarioLogin(null);
                         }}>Cerrar sesión</button>
                     </div>
                     
-                    <div className="col-5"> 
-                        <Form agregarincidencia={agregarincidencia} />
-                    </div>
                 </div>
+
+                <Routes>
+                    <Route path="/" element={<p>Pantalla de inicio</p>}></Route>
+                    <Route path="/incidencias" element={<MiLista incidencias={incidencias}/>}/>
+                    <Route path="/registrar" element={<Form agregarincidencia={agregarincidencia} />}/>
+                    <Route path="/gestion" element={<Gestion usuarios={usuarios} />}/>
+                </Routes>
+                    <Menu usuarioLogin={usuarioLogin}></Menu>
+
             </div>
         )}
 
